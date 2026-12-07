@@ -101,7 +101,7 @@ const eur = n => new Intl.NumberFormat('it-IT', {style:'currency', currency:'EUR
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cfg = JSON.parse(localStorage.getItem('cfg') || 'null');
 // Blocco automatico: dopo questi minuti senza uso bisogna reinserire la passphrase
-const LIMITE_MIN = 15;
+const LIMITE_MIN = 5;
 function salvaCfgLocale() { localStorage.setItem('cfg', JSON.stringify(cfg)); }
 function tocca() {
   if (cfg && cfg.pass) { cfg.ultimo = Date.now(); salvaCfgLocale(); }
