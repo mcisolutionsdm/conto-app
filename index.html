@@ -117,11 +117,21 @@ function monthLabel(m) {
   return new Date(m + 'T00:00:00').toLocaleDateString('it-IT', {month:'long', year:'numeric'});
 }
 
+// Mesi da gennaio 2027 a dicembre 2030, generati qui se il backend non li restituisce
+function genMonths() {
+  const out = [];
+  for (let y = 2027; y <= 2030; y++) {
+    for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0') + '-01');
+  }
+  return out;
+}
+
 function fillForm(d) {
   if (!$('mese').options.length) {
-    d.months.forEach(m => $('mese').add(new Option(monthLabel(m), m)));
+    const months = d.months && d.months.length ? d.months : genMonths();
+    months.forEach(m => $('mese').add(new Option(monthLabel(m), m)));
     const cur = todayISO().slice(0, 8) + '01';
-    $('mese').value = d.months.includes(cur) ? cur : d.months[0];
+    $('mese').value = months.includes(cur) ? cur : months[0];
     $('data').value = todayISO();
   }
   fillCats();
