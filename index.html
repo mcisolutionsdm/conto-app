@@ -166,7 +166,9 @@ function genMonths() {
 }
 
 function fillForm(d) {
-  $('contoWrap').hidden = d.conto !== 'Famiglia';
+  // Il menu Conto resta visibile per il conto famiglia anche dopo aver scelto Irene o Erika
+  if (d.conto === 'Famiglia' && !cfg.fam) { cfg.fam = true; salvaCfgLocale(); }
+  $('contoWrap').hidden = !cfg.fam;
   if (!$('mese').options.length) {
     const months = d.months && d.months.length ? d.months : genMonths();
     months.forEach(m => $('mese').add(new Option(monthLabel(m), m)));
