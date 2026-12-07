@@ -51,7 +51,8 @@ a{color:var(--blue)}
 <section class="card" id="cfg" hidden>
   <b>Collegamento</b>
   <label>Indirizzo dello script (termina con /exec)<input id="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
-  <label>Passphrase<input id="pass" type="password" autocomplete="off"></label>
+  <label>Nome utente<input id="user" autocomplete="username" autocapitalize="none" placeholder="famiglia, irene o erika"></label>
+  <label>Passphrase<input id="pass" type="password" autocomplete="current-password"></label>
   <label>Chi inserisce
     <select id="utente">
       <option>Mirko</option>
@@ -115,7 +116,7 @@ async function call(action, extra) {
   const res = await fetch(cfg.url, {
     method: 'POST',
     headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify(Object.assign({action: action, token: cfg.pass}, extra))
+    body: JSON.stringify(Object.assign({action: action, user: cfg.user, token: cfg.pass}, extra))
   });
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'Errore');
@@ -218,8 +219,8 @@ $('f').onsubmit = async e => {
 };
 
 $('salvaCfg').onclick = () => {
-  const c = {url: $('url').value.trim(), pass: $('pass').value, utente: $('utente').value};
-  if (!c.url || !c.pass) return;
+  const c = {url: $('url').value.trim(), user: $('user').value.trim().toLowerCase(), pass: $('pass').value, utente: $('utente').value};
+  if (!c.url || !c.user || !c.pass) return;
   localStorage.setItem('cfg', JSON.stringify(c));
   location.reload();
 };
@@ -255,9 +256,10 @@ $('reset').onclick = e => {
   location.reload();
 };
 
-if (cfg) {
+if (cfg && cfg.user) {
   start();
 } else {
+  if (cfg) $('url').value = cfg.url || '';
   $('cfg').hidden = false;
 }
 
