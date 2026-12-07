@@ -338,7 +338,7 @@ if (cfg && cfg.user && cfg.pass) {
   start();
 } else {
   if (cfg) {
-    $('url').value = cfg.url || '';
+    $('url').value = cfg.url || $('url').defaultValue;
     $('user').value = cfg.user || '';
     $('cfgMsg').textContent = 'Inserisci la passphrase per accedere.';
   }
