@@ -60,6 +60,8 @@ a{color:var(--blue)}
     </select>
   </label>
   <button id="salvaCfg" type="button">Salva</button>
+  <button id="firstBtn" type="button" style="background:#2f855a">Primo accesso: imposta questa passphrase</button>
+  <div id="cfgMsg" class="mut" style="margin-top:8px;min-height:18px"></div>
 </section>
 
 <section class="card" id="formCard" hidden>
@@ -177,6 +179,15 @@ async function loadAll() {
     await loadRecent();
     $('stato').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
   } catch (e) {
+    if (e.message === 'PRIMO_ACCESSO') {
+      clearInterval(timer);
+      $('formCard').hidden = true;
+      $('recentCard').hidden = true;
+      $('cfg').hidden = false;
+      $('cfgMsg').textContent = 'Primo accesso: scegli una passphrase e premi "Primo accesso".';
+      $('stato').textContent = '';
+      return;
+    }
     $('stato').textContent = 'Errore: ' + e.message;
   }
 }
@@ -218,11 +229,37 @@ $('f').onsubmit = async e => {
   }
 };
 
+function readCfgForm() {
+  return {url: $('url').value.trim(), user: $('user').value.trim().toLowerCase(), pass: $('pass').value, utente: $('utente').value};
+}
+
 $('salvaCfg').onclick = () => {
-  const c = {url: $('url').value.trim(), user: $('user').value.trim().toLowerCase(), pass: $('pass').value, utente: $('utente').value};
+  const c = readCfgForm();
   if (!c.url || !c.user || !c.pass) return;
   localStorage.setItem('cfg', JSON.stringify(c));
   location.reload();
+};
+
+$('firstBtn').onclick = async () => {
+  const c = readCfgForm();
+  $('cfgMsg').textContent = '';
+  if (!c.url || !c.user || c.pass.length < 8) {
+    $('cfgMsg').textContent = 'Inserisci indirizzo, nome utente e una passphrase di almeno 8 caratteri.';
+    return;
+  }
+  try {
+    const res = await fetch(c.url, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({action: 'firstset', user: c.user, nuova: c.pass})
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Errore');
+    localStorage.setItem('cfg', JSON.stringify(c));
+    location.reload();
+  } catch (err) {
+    $('cfgMsg').textContent = 'Errore: ' + err.message;
+  }
 };
 
 $('pwOpen').onclick = e => {
