@@ -100,6 +100,21 @@ const $ = id => document.getElementById(id);
 const eur = n => new Intl.NumberFormat('it-IT', {style:'currency', currency:'EUR'}).format(Number(n) || 0);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cfg = JSON.parse(localStorage.getItem('cfg') || 'null');
+// Blocco automatico: dopo questi minuti senza uso bisogna reinserire la passphrase
+const LIMITE_MIN = 15;
+function salvaCfgLocale() { localStorage.setItem('cfg', JSON.stringify(cfg)); }
+function tocca() {
+  if (cfg && cfg.pass) { cfg.ultimo = Date.now(); salvaCfgLocale(); }
+}
+function scaduto() {
+  return !!(cfg && cfg.pass && cfg.ultimo && Date.now() - cfg.ultimo > LIMITE_MIN * 60000);
+}
+function blocca() {
+  if (cfg) { cfg.pass = ''; delete cfg.ultimo; salvaCfgLocale(); }
+  location.reload();
+}
+['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, tocca, {passive: true}));
+setInterval(() => { if (scaduto()) blocca(); }, 30000);
 let CATS = [], tipo = 'Uscita', timer = null;
 
 function todayISO() {
@@ -187,6 +202,7 @@ async function loadAll() {
 }
 
 function start() {
+  tocca();
   $('cfg').hidden = true;
   $('formCard').hidden = false;
   $('recentCard').hidden = false;
@@ -289,12 +305,10 @@ $('reset').onclick = e => {
 
 $('esci').onclick = e => {
   e.preventDefault();
-  if (cfg) {
-    cfg.pass = '';
-    localStorage.setItem('cfg', JSON.stringify(cfg));
-  }
-  location.reload();
+  blocca();
 };
+
+if (scaduto()) blocca();
 
 if (cfg && cfg.user && cfg.pass) {
   start();
