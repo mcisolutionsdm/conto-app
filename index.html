@@ -40,7 +40,7 @@ a{color:var(--blue)}
 <main>
 
 <section class="card">
-  <div class="mut">Saldo conto attuale</div>
+  <div class="mut" id="saldoLabel">Saldo conto attuale</div>
   <div class="saldo" id="saldo">—</div>
   <div class="mut" id="stato">Caricamento…</div>
   <div class="row2" style="margin-top:12px">
@@ -183,6 +183,7 @@ function fillCats() {
 }
 
 function render(d) {
+  $('saldoLabel').textContent = 'Saldo conto: ' + d.conto;
   $('saldo').textContent = eur(d.saldo);
   $('saldo').className = 'saldo ' + (d.saldo < 0 ? 'neg' : '');
   $('ent').textContent = eur(d.entrate);
@@ -200,7 +201,7 @@ async function loadRecent() {
 
 async function loadAll() {
   try {
-    const d = await call('init');
+    const d = await call('init', $('contoWrap').hidden ? {} : {conto: $('conto').value});
     CATS = d.cats;
     fillForm(d);
     render(d);
@@ -229,6 +230,8 @@ function start() {
   clearInterval(timer);
   timer = setInterval(loadAll, 30000);
 }
+
+$('conto').onchange = () => loadAll();
 
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
   tipo = b.dataset.t;
