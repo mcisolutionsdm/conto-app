@@ -86,7 +86,16 @@ a{color:var(--blue)}
   <div id="recent" style="margin-top:6px"></div>
 </section>
 
-<p class="mut" style="text-align:center"><a href="#" id="reset">Cambia collegamento</a></p>
+<section class="card" id="pwCard" hidden>
+  <b>Cambia passphrase</b>
+  <label>Passphrase attuale<input id="pwOld" type="password" autocomplete="current-password"></label>
+  <label>Nuova passphrase (almeno 8 caratteri)<input id="pwNew" type="password" autocomplete="new-password"></label>
+  <label>Ripeti la nuova passphrase<input id="pwNew2" type="password" autocomplete="new-password"></label>
+  <button id="pwSalva" type="button">Cambia passphrase</button>
+  <div id="pwMsg" class="mut" style="margin-top:8px;min-height:18px"></div>
+</section>
+
+<p class="mut" style="text-align:center"><a href="#" id="pwOpen">Cambia passphrase</a> · <a href="#" id="reset">Cambia collegamento</a></p>
 </main>
 
 <script>
@@ -213,6 +222,31 @@ $('salvaCfg').onclick = () => {
   if (!c.url || !c.pass) return;
   localStorage.setItem('cfg', JSON.stringify(c));
   location.reload();
+};
+
+$('pwOpen').onclick = e => {
+  e.preventDefault();
+  $('pwCard').hidden = !$('pwCard').hidden;
+};
+
+$('pwSalva').onclick = async () => {
+  const vecchia = $('pwOld').value, nuova = $('pwNew').value, ripeti = $('pwNew2').value;
+  $('pwMsg').textContent = '';
+  if (vecchia !== cfg.pass) { $('pwMsg').textContent = 'La passphrase attuale non è corretta.'; return; }
+  if (nuova.length < 8) { $('pwMsg').textContent = 'La nuova passphrase deve avere almeno 8 caratteri.'; return; }
+  if (nuova !== ripeti) { $('pwMsg').textContent = 'Le due passphrase non coincidono.'; return; }
+  $('pwSalva').disabled = true;
+  try {
+    await call('setpass', {nuova: nuova});
+    cfg.pass = nuova;
+    localStorage.setItem('cfg', JSON.stringify(cfg));
+    $('pwOld').value = ''; $('pwNew').value = ''; $('pwNew2').value = '';
+    $('pwMsg').textContent = 'Passphrase cambiata.';
+  } catch (err) {
+    $('pwMsg').textContent = 'Errore: ' + err.message;
+  } finally {
+    $('pwSalva').disabled = false;
+  }
 };
 
 $('reset').onclick = e => {
