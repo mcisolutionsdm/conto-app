@@ -92,7 +92,7 @@ a{color:var(--blue)}
   <div id="pwMsg" class="mut" style="margin-top:8px;min-height:18px"></div>
 </section>
 
-<p class="mut" style="text-align:center"><a href="#" id="pwOpen">Cambia passphrase</a> · <a href="#" id="reset">Cambia collegamento</a></p>
+<p class="mut" style="text-align:center"><a href="#" id="pwOpen">Cambia passphrase</a> · <a href="#" id="esci">Esci</a> · <a href="#" id="reset">Cambia collegamento</a></p>
 </main>
 
 <script>
@@ -287,10 +287,23 @@ $('reset').onclick = e => {
   location.reload();
 };
 
-if (cfg && cfg.user) {
+$('esci').onclick = e => {
+  e.preventDefault();
+  if (cfg) {
+    cfg.pass = '';
+    localStorage.setItem('cfg', JSON.stringify(cfg));
+  }
+  location.reload();
+};
+
+if (cfg && cfg.user && cfg.pass) {
   start();
 } else {
-  if (cfg) $('url').value = cfg.url || '';
+  if (cfg) {
+    $('url').value = cfg.url || '';
+    $('user').value = cfg.user || '';
+    $('cfgMsg').textContent = 'Inserisci la passphrase per accedere.';
+  }
   $('cfg').hidden = false;
 }
 
