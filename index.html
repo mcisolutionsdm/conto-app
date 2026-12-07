@@ -138,10 +138,10 @@ function monthLabel(m) {
   return new Date(m + 'T00:00:00').toLocaleDateString('it-IT', {month:'long', year:'numeric'});
 }
 
-// Mesi da dicembre 2026 a dicembre 2030, generati qui se il backend non li restituisce
+// Mesi da gennaio 2026 a dicembre 2030, generati qui se il backend non li restituisce
 function genMonths() {
   const out = [];
-  out.push('2026-12-01');
+  for (let m = 1; m <= 12; m++) out.push('2026-' + String(m).padStart(2, '0') + '-01');
   for (let y = 2027; y <= 2030; y++) {
     for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0') + '-01');
   }
