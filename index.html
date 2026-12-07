@@ -53,12 +53,6 @@ a{color:var(--blue)}
   <label>Indirizzo dello script (termina con /exec)<input id="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
   <label>Nome utente<input id="user" autocomplete="username" autocapitalize="none" placeholder="famiglia, irene o erika"></label>
   <label>Passphrase<input id="pass" type="password" autocomplete="current-password"></label>
-  <label>Chi inserisce
-    <select id="utente">
-      <option>Mirko</option>
-      <option>Silvia</option>
-    </select>
-  </label>
   <button id="salvaCfg" type="button">Salva</button>
   <button id="firstBtn" type="button" style="background:#2f855a">Primo accesso: imposta questa passphrase</button>
   <div id="cfgMsg" class="mut" style="margin-top:8px;min-height:18px"></div>
@@ -217,7 +211,7 @@ $('f').onsubmit = async e => {
       mese: $('mese').value, data: $('data').value, tipo: tipo,
       categoria: $('cat').value, descrizione: $('descr').value,
       importo: $('importo').value, conto: $('conto').value,
-      note: $('note').value, utente: cfg.utente
+      note: $('note').value
     }});
     $('msg').textContent = 'Salvato.';
     $('importo').value = ''; $('descr').value = ''; $('note').value = '';
@@ -230,7 +224,7 @@ $('f').onsubmit = async e => {
 };
 
 function readCfgForm() {
-  return {url: $('url').value.trim(), user: $('user').value.trim().toLowerCase(), pass: $('pass').value, utente: $('utente').value};
+  return {url: $('url').value.trim(), user: $('user').value.trim().toLowerCase(), pass: $('pass').value};
 }
 
 $('salvaCfg').onclick = () => {
