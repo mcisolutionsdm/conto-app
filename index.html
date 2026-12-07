@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b6cb0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Conto</title>
+<style>
+:root{--blue:#2b6cb0;--bg:#f4f6f9;--card:#fff;--red:#c53030;--green:#2f855a;--txt:#1a202c;--mut:#718096}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--blue);color:#fff;padding:16px 16px 40px}
+header h1{margin:0;font-size:18px;font-weight:600}
+main{max-width:520px;margin:-28px auto 0;padding:0 12px 40px}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+.saldo{font-size:34px;font-weight:700;margin:4px 0}
+.mut{color:var(--mut);font-size:13px}
+.row2{display:flex;gap:12px}.row2>div{flex:1;min-width:0}
+label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+input,select,textarea,button{width:100%;font-size:16px;padding:11px;margin-top:4px;border:1px solid #cbd5e0;border-radius:10px;background:#fff;font-family:inherit}
+button{background:var(--blue);color:#fff;border:0;font-weight:600;margin-top:14px}
+button:disabled{opacity:.6}
+.seg{display:flex;gap:8px}
+.seg button{background:#edf2f7;color:var(--txt);margin-top:0}
+.seg button.on{background:var(--blue);color:#fff}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #edf2f7;font-size:14px}
+.item:last-child{border:0}
+.neg{color:var(--red)}.pos{color:var(--green)}
+#msg{font-size:14px;margin-top:8px;min-height:18px}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<header><h1>Conto</h1></header>
+<main>
+
+<section class="card">
+  <div class="mut">Saldo conto attuale</div>
+  <div class="saldo" id="saldo">—</div>
+  <div class="mut" id="stato">Caricamento…</div>
+  <div class="row2" style="margin-top:12px">
+    <div><div class="mut">Entrate registrate</div><b id="ent">—</b></div>
+    <div><div class="mut">Uscite registrate</div><b id="usc">—</b></div>
+  </div>
+</section>
+
+<section class="card" id="cfg" hidden>
+  <b>Collegamento</b>
+  <label>Indirizzo dello script (termina con /exec)<input id="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+  <label>Passphrase<input id="pass" type="password" autocomplete="off"></label>
+  <label>Chi inserisce
+    <select id="utente">
+      <option>Mirko</option>
+      <option>Silvia</option>
+    </select>
+  </label>
+  <button id="salvaCfg" type="button">Salva</button>
+</section>
+
+<section class="card" id="formCard" hidden>
+  <form id="f">
+    <div class="seg">
+      <button type="button" data-t="Uscita" class="on">Uscita</button>
+      <button type="button" data-t="Entrata">Entrata</button>
+    </div>
+    <label>Importo (€)<input id="importo" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+    <label>Categoria<select id="cat" required></select></label>
+    <div class="row2">
+      <div><label>Data<input id="data" type="date" required></label></div>
+      <div><label>Mese di riferimento<select id="mese" required></select></label></div>
+    </div>
+    <label>Descrizione<input id="descr"></label>
+    <label>Conto<input id="conto"></label>
+    <label>Note<textarea id="note" rows="2"></textarea></label>
+    <button id="btn" type="submit">Salva movimento</button>
+    <div id="msg"></div>
+  </form>
+</section>
+
+<section class="card" id="recentCard" hidden>
+  <b>Ultimi movimenti</b>
+  <div id="recent" style="margin-top:6px"></div>
+</section>
+
+<p class="mut" style="text-align:center"><a href="#" id="reset">Cambia collegamento</a></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const eur = n => new Intl.NumberFormat('it-IT', {style:'currency', currency:'EUR'}).format(Number(n) || 0);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cfg = JSON.parse(localStorage.getItem('cfg') || 'null');
+let CATS = [], tipo = 'Uscita', timer = null;
+
+function todayISO() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
+async function call(action, extra) {
+  const res = await fetch(cfg.url, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action: action, token: cfg.pass}, extra))
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Errore');
+  return j;
+}
+
+function monthLabel(m) {
+  return new Date(m + 'T00:00:00').toLocaleDateString('it-IT', {month:'long', year:'numeric'});
+}
+
+function fillForm(d) {
+  if (!$('mese').options.length) {
+    d.months.forEach(m => $('mese').add(new Option(monthLabel(m), m)));
+    const cur = todayISO().slice(0, 8) + '01';
+    $('mese').value = d.months.includes(cur) ? cur : d.months[0];
+    $('data').value = todayISO();
+  }
+  fillCats();
+}
+
+function fillCats() {
+  $('cat').innerHTML = '';
+  CATS.filter(c => c.t === tipo).forEach(c => $('cat').add(new Option(c.n, c.n)));
+}
+
+function render(d) {
+  $('saldo').textContent = eur(d.saldo);
+  $('saldo').className = 'saldo ' + (d.saldo < 0 ? 'neg' : '');
+  $('ent').textContent = eur(d.entrate);
+  $('usc').textContent = eur(d.uscite);
+}
+
+async function loadRecent() {
+  const d = await call('recent');
+  $('recent').innerHTML = d.rows.map(r =>
+    '<div class="item"><div><b>' + esc(r.descrizione || r.categoria) + '</b>' +
+    '<div class="mut">' + esc(r.data) + ' · ' + esc(r.categoria) + ' · ' + esc(r.utente) + '</div></div>' +
+    '<div class="' + (r.tipo === 'Entrata' ? 'pos' : 'neg') + '">' + (r.tipo === 'Entrata' ? '+' : '−') + eur(r.importo) + '</div></div>'
+  ).join('') || '<div class="mut">Nessun movimento</div>';
+}
+
+async function loadAll() {
+  try {
+    const d = await call('init');
+    CATS = d.cats;
+    fillForm(d);
+    render(d);
+    await loadRecent();
+    $('stato').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+  } catch (e) {
+    $('stato').textContent = 'Errore: ' + e.message;
+  }
+}
+
+function start() {
+  $('cfg').hidden = true;
+  $('formCard').hidden = false;
+  $('recentCard').hidden = false;
+  loadAll();
+  clearInterval(timer);
+  timer = setInterval(loadAll, 30000);
+}
+
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  tipo = b.dataset.t;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  fillCats();
+});
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('btn');
+  btn.disabled = true;
+  $('msg').textContent = 'Salvataggio…';
+  try {
+    await call('add', {data: {
+      mese: $('mese').value, data: $('data').value, tipo: tipo,
+      categoria: $('cat').value, descrizione: $('descr').value,
+      importo: $('importo').value, conto: $('conto').value,
+      note: $('note').value, utente: cfg.utente
+    }});
+    $('msg').textContent = 'Salvato.';
+    $('importo').value = ''; $('descr').value = ''; $('note').value = '';
+    await loadAll();
+  } catch (err) {
+    $('msg').textContent = 'Errore: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('salvaCfg').onclick = () => {
+  const c = {url: $('url').value.trim(), pass: $('pass').value, utente: $('utente').value};
+  if (!c.url || !c.pass) return;
+  localStorage.setItem('cfg', JSON.stringify(c));
+  location.reload();
+};
+
+$('reset').onclick = e => {
+  e.preventDefault();
+  localStorage.removeItem('cfg');
+  location.reload();
+};
+
+if (cfg) {
+  start();
+} else {
+  $('cfg').hidden = false;
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
