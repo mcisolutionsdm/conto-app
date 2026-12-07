@@ -71,7 +71,13 @@ a{color:var(--blue)}
       <div><label>Mese di riferimento<select id="mese" required></select></label></div>
     </div>
     <label>Descrizione<input id="descr"></label>
-    <label>Conto<input id="conto"></label>
+    <label id="contoWrap" hidden>Conto
+      <select id="conto">
+        <option value="">Famiglia (conto comune)</option>
+        <option value="Irene">Irene</option>
+        <option value="Erika">Erika</option>
+      </select>
+    </label>
     <label>Note<textarea id="note" rows="2"></textarea></label>
     <button id="btn" type="submit">Salva movimento</button>
     <div id="msg"></div>
@@ -124,11 +130,21 @@ function todayISO() {
 }
 
 async function call(action, extra) {
-  const res = await fetch(cfg.url, {
-    method: 'POST',
-    headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify(Object.assign({action: action, user: cfg.user, token: cfg.pass}, extra))
-  });
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 25000);
+  let res;
+  try {
+    res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({action: action, user: cfg.user, token: cfg.pass}, extra)),
+      signal: ctrl.signal
+    });
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'Nessuna risposta dal server, riprova' : 'Connessione assente, riprova');
+  } finally {
+    clearTimeout(timeout);
+  }
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'Errore');
   return j;
@@ -149,6 +165,7 @@ function genMonths() {
 }
 
 function fillForm(d) {
+  $('contoWrap').hidden = d.conto !== 'Famiglia';
   if (!$('mese').options.length) {
     const months = d.months && d.months.length ? d.months : genMonths();
     months.forEach(m => $('mese').add(new Option(monthLabel(m), m)));
@@ -231,7 +248,7 @@ $('f').onsubmit = async e => {
       note: $('note').value
     }});
     $('msg').textContent = 'Salvato.';
-    $('importo').value = ''; $('descr').value = ''; $('note').value = '';
+    $('importo').value = ''; $('descr').value = ''; $('note').value = ''; $('conto').value = '';
     await loadAll();
   } catch (err) {
     $('msg').textContent = 'Errore: ' + err.message;
