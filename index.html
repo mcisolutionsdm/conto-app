@@ -48,6 +48,13 @@ a{color:var(--blue)}
     <div><div class="mut">Uscite registrate</div><b id="usc">—</b></div>
   </div>
 </section>
+<section class="card" id="cartaBox" hidden>
+  <div class="mut">Carta di credito</div>
+  <div class="row2" style="margin-top:8px">
+    <div><div class="mut">Spese del mese</div><b id="cartaSpese">—</b></div>
+    <div><div class="mut">Plafond residuo</div><b id="cartaResiduo">—</b></div>
+  </div>
+</section>
 
 <section class="card" id="cfg" hidden>
   <b>Collegamento</b>
@@ -190,6 +197,12 @@ function render(d) {
   $('saldo').className = 'saldo ' + (d.saldo < 0 ? 'neg' : '');
   $('ent').textContent = eur(d.entrate);
   $('usc').textContent = eur(d.uscite);
+  const box = $('cartaBox');
+  box.hidden = !(d.carta && d.conto === 'Famiglia');
+  if (d.carta) {
+    $('cartaSpese').textContent = eur(d.carta.spesaMese);
+    $('cartaResiduo').textContent = eur(d.carta.plafondResiduo);
+  }
 }
 
 async function loadRecent() {
