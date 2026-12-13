@@ -354,9 +354,6 @@ $('leggiBtn').onclick = async () => {
     const img = await comprimi(f);
     const j = await call('scan', {image: img, mime: 'image/jpeg'}, 90000);
     scanState = {fileId: j.fileId};
-    let dbg = $('ocrDbg');
-    if (!dbg) { dbg = document.createElement('pre'); dbg.id = 'ocrDbg'; dbg.style.cssText = 'white-space:pre-wrap;font-size:11px;max-height:300px;overflow:auto;background:#f4f4f4;padding:6px'; $('scMsg').after(dbg); }
-    dbg.textContent = j.testo || '(nessun testo letto)';
     $('scData').value = j.data || '';
     $('scTot').value = j.totale ?? '';
     $('scSup').value = j.supermercato || '';
